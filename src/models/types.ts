@@ -7,10 +7,18 @@ export interface Member {
   name: string;
 }
 
+/** Where the group's trip or outing is (optional). */
+export interface GroupLocation {
+  latitude: number;
+  longitude: number;
+  label?: string; // readable place name, filled by Google Geocoding
+}
+
 export interface Group {
   id: ID;
   name: string;
   members: Member[];
+  location?: GroupLocation;
   createdAt: string; // ISO date
 }
 

@@ -73,6 +73,22 @@ export default function GroupDetailsScreen({ route, navigation }: Props) {
         ]}
       />
 
+      {/* Group location (if one was saved) — tap to open it in Google Maps */}
+      {group.location && (
+        <Pressable
+          onPress={vm.openLocation}
+          accessibilityRole="button"
+          className="mt-3 flex-row items-center rounded-2xl bg-card px-4 py-3 shadow-sm active:opacity-70"
+        >
+          <Text className="flex-1 text-sm font-semibold text-ink">
+            📍 {group.location.label ??
+              `${group.location.latitude.toFixed(4)}, ${group.location.longitude.toFixed(4)}`}
+          </Text>
+          <Text className="text-sm font-bold text-primary">Open in Maps →</Text>
+        </Pressable>
+      )}
+      {vm.mapError && <Text className="mt-2 text-sm text-danger">{vm.mapError}</Text>}
+
       {/* Quick links to the other features of this group */}
       <View className="mt-3 flex-row gap-2">
         {[
