@@ -1,11 +1,12 @@
 // VIEWMODEL for the Balances screen: who owes whom, the suggested payments,
-// an AI (Gemini) summary of the payments, and reading it aloud (expo-speech).
+// an AI (Gemini) summary of the payments, reading it aloud (expo-speech) and sharing it.
 import { useEffect, useMemo, useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import { selectGroup } from '@/lib/selectGroup';
 import { suggestTransfers } from '@/lib/splitCalculator';
 import { getSettleSummary } from '../settleSummary';
-import { speak, stopSpeaking } from '../speakPayment'; // NEW
+import { speak, stopSpeaking } from '../speakPayment';
+import { buildShareText, shareText } from '../shareSettlement'; // NEW
 
 export function useBalances(groupId: string) {
   const { data, status, error, reload } = useAppContext();
@@ -22,15 +23,18 @@ export function useBalances(groupId: string) {
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryError, setSummaryError] = useState<string | null>(null);
 
-  // NEW: true while the phone is reading the summary out loud.
+  // True while the phone is reading the summary out loud.
   const [speaking, setSpeaking] = useState(false);
 
-  // NEW: stop reading when the user leaves the screen.
+  // NEW: error message if sharing fails.
+  const [shareError, setShareError] = useState<string | null>(null);
+
+  // Stop reading when the user leaves the screen.
   useEffect(() => () => stopSpeaking(), []);
 
   const requestSummary = async () => {
     if (!view.group) return;
-    stopSpeaking(); // NEW: don't read an old summary while getting a new one
+    stopSpeaking(); // don't read an old summary while getting a new one
     setSpeaking(false);
     setSummaryLoading(true);
     setSummaryError(null);
@@ -44,7 +48,7 @@ export function useBalances(groupId: string) {
     }
   };
 
-  // NEW: first tap reads the summary, second tap stops it.
+  // First tap reads the summary, second tap stops it.
   const toggleSpeak = () => {
     if (!summary) return;
     if (speaking) {
@@ -56,6 +60,20 @@ export function useBalances(groupId: string) {
     speak(summary, () => setSpeaking(false));
   };
 
+  // NEW: share the AI summary if there is one, otherwise the plain list of payments.
+  const onShare = async () => {
+    if (!view.group) return;
+    setShareError(null);
+    if (view.allSettled) {
+      setShareError('Everyone is settled, nothing to share.');
+      return;
+    }
+    const message =
+      summary ?? buildShareText(view.group.name, view.transfers, view.memberName, view.total);
+    const ok = await shareText(message);
+    if (!ok) setShareError('Could not share. Try again.');
+  };
+
   return {
     ...view,
     status,
@@ -65,7 +83,9 @@ export function useBalances(groupId: string) {
     summaryLoading,
     summaryError,
     requestSummary,
-    speaking, // NEW
-    toggleSpeak, // NEW
+    speaking,
+    toggleSpeak,
+    shareError, // NEW
+    onShare, // NEW
   };
 }

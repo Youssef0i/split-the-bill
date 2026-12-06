@@ -65,6 +65,19 @@ export default function BalancesScreen({ route, navigation }: Props) {
                 </View>
               ))}
             </View>
+
+            {/* NEW: share the plan to WhatsApp or any app (AI summary if there is one) */}
+            <NeoButton
+              className="mt-4"
+              variant="white"
+              label={vm.summary ? '📤 Share AI summary' : '📤 Share with group'}
+              onPress={vm.onShare}
+            />
+            {vm.shareError ? (
+              <View className="mt-3">
+                <ErrorBox message={vm.shareError} />
+              </View>
+            ) : null}
           </NeoCard>
         )}
 
