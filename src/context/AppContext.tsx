@@ -1,6 +1,6 @@
 // Shared app state for every screen (Context). Screens never touch storage directly.
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { AppData, Expense, Group, Settlement } from '@/models/types';
+import { AppData, Expense, Group, GroupLocation, Settlement } from '@/models/types';
 import { emptyData, loadData, newId, saveData } from '@/services/storage';
 
 type Status = 'loading' | 'ready' | 'error';
@@ -10,7 +10,7 @@ interface AppContextValue {
   status: Status;
   error: string | null;
   reload: () => Promise<void>;
-  addGroup: (name: string, memberNames: string[]) => Promise<Group>;
+  addGroup: (name: string, memberNames: string[], location?: GroupLocation) => Promise<Group>;
   deleteGroup: (groupId: string) => Promise<void>;
   addExpense: (expense: Omit<Expense, 'id' | 'createdAt'>) => Promise<void>;
   updateExpense: (expenseId: string, changes: Omit<Expense, 'id' | 'createdAt'>) => Promise<void>;
@@ -47,11 +47,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await saveData(next);
   };
 
-  const addGroup = async (name: string, memberNames: string[]) => {
+  const addGroup = async (name: string, memberNames: string[], location?: GroupLocation) => {
     const group: Group = {
       id: newId(),
       name: name.trim(),
       members: memberNames.map((n) => ({ id: newId(), name: n.trim() })),
+      location,
       createdAt: new Date().toISOString(),
     };
     await commit({ ...data, groups: [group, ...data.groups] });

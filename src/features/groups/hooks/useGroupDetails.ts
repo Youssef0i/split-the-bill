@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import { selectGroup } from '@/lib/selectGroup';
+import { openInMaps } from '@/services/location';
 
 export function useGroupDetails(groupId: string) {
   const { data, status, error, reload, deleteGroup } = useAppContext();
@@ -11,6 +12,19 @@ export function useGroupDetails(groupId: string) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // Opens the group's saved location in Google Maps.
+  const [mapError, setMapError] = useState<string | null>(null);
+  const openLocation = async () => {
+    const location = view.group?.location;
+    if (!location) return;
+    setMapError(null);
+    try {
+      await openInMaps(location);
+    } catch (e) {
+      setMapError(e instanceof Error ? e.message : 'Could not open Maps.');
+    }
+  };
 
   /** Returns true when the group was deleted. */
   const onDeletePress = async () => {
@@ -40,5 +54,7 @@ export function useGroupDetails(groupId: string) {
     deleting,
     deleteError,
     onDeletePress,
+    openLocation,
+    mapError,
   };
 }

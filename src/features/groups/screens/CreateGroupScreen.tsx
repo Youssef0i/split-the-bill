@@ -12,7 +12,10 @@ const inputClass = 'rounded-2xl bg-card px-4 py-3.5 text-base text-ink shadow-sm
 const labelClass = 'mb-2 mt-5 text-xs font-bold uppercase tracking-wider text-muted';
 
 export default function CreateGroupScreen({ navigation }: Props) {
-  const { createGroup, saving, formError } = useGroups();
+  const {
+    createGroup, saving, formError,
+    location, locating, locationError, fetchMyLocation, retryPlaceName, clearLocation,
+  } = useGroups();
   const [name, setName] = useState('');
   const [members, setMembers] = useState<string[]>(['', '']);
 
@@ -69,6 +72,40 @@ export default function CreateGroupScreen({ navigation }: Props) {
         onPress={() => setMembers((prev) => [...prev, ''])}
         className="mt-1"
       />
+
+      <Text className={labelClass}>Location (optional)</Text>
+      {location ? (
+        <View className="flex-row items-center rounded-2xl bg-card px-4 py-3.5 shadow-sm">
+          <Text className="flex-1 text-base text-ink">
+            📍 {location.label ?? `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}`}
+          </Text>
+          <Pressable onPress={clearLocation} className="p-1" accessibilityLabel="Remove location">
+            <Text className="text-lg text-danger">✕</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <AppButton
+          label="📍 Use my current location"
+          variant="outline"
+          onPress={fetchMyLocation}
+          loading={locating}
+        />
+      )}
+      {location && !location.label && locating && !locationError && (
+        <Text className="mt-2 text-sm text-muted">Finding the place name (Google)...</Text>
+      )}
+      {locationError && (
+        <View className="mt-2 rounded-2xl bg-danger/10 px-4 py-3">
+          <Text className="text-sm font-semibold text-danger">{locationError}</Text>
+          {location && !location.label && (
+            <Pressable onPress={retryPlaceName} disabled={locating} className="mt-2">
+              <Text className="text-sm font-bold text-primary">
+                {locating ? 'Trying again...' : '↻ Try again to get the place name'}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      )}
 
       {formError && (
         <View className="mt-4 rounded-2xl bg-danger/10 px-4 py-3">
