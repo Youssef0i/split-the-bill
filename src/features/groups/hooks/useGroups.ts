@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import { validateGroup } from '../validateGroup';
 import { getCurrentCoords } from '@/services/location';
+import { getPlaceName } from '@/services/placeName';
 import type { GroupLocation } from '@/models/types';
 
 export function useGroups() {
@@ -38,6 +39,15 @@ export function useGroups() {
     try {
       const coords = await getCurrentCoords();
       setLocation(coords);
+
+      // Google API: replace the numbers with a place name. If it fails,
+      // the group still keeps the coordinates, so we only show a message.
+      try {
+        const label = await getPlaceName(coords);
+        setLocation({ ...coords, label });
+      } catch (e) {
+        setLocationError(e instanceof Error ? e.message : 'Could not get the place name.');
+      }
     } catch (e) {
       setLocationError(e instanceof Error ? e.message : 'Could not get your location.');
     } finally {
@@ -45,7 +55,25 @@ export function useGroups() {
     }
   };
 
-  const clearLocation = () => setLocation(undefined);
+  /** Asks Google again for the place name of the location we already have. */
+  const retryPlaceName = async () => {
+    if (!location) return;
+    setLocationError(null);
+    setLocating(true);
+    try {
+      const label = await getPlaceName(location);
+      setLocation({ ...location, label });
+    } catch (e) {
+      setLocationError(e instanceof Error ? e.message : 'Could not get the place name.');
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const clearLocation = () => {
+    setLocation(undefined);
+    setLocationError(null);
+  };
 
   /** Validates the form, then saves. Returns the new group id or null. */
   const createGroup = async (name: string, memberNames: string[]) => {
@@ -71,6 +99,6 @@ export function useGroups() {
 
   return {
     groups, summary, status, error, reload, createGroup, saving, formError,
-    location, locating, locationError, fetchMyLocation, clearLocation,
+    location, locating, locationError, fetchMyLocation, retryPlaceName, clearLocation,
   };
 }

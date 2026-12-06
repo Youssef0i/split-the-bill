@@ -14,7 +14,7 @@ const labelClass = 'mb-2 mt-5 text-xs font-bold uppercase tracking-wider text-mu
 export default function CreateGroupScreen({ navigation }: Props) {
   const {
     createGroup, saving, formError,
-    location, locating, locationError, fetchMyLocation, clearLocation,
+    location, locating, locationError, fetchMyLocation, retryPlaceName, clearLocation,
   } = useGroups();
   const [name, setName] = useState('');
   const [members, setMembers] = useState<string[]>(['', '']);
@@ -91,9 +91,19 @@ export default function CreateGroupScreen({ navigation }: Props) {
           loading={locating}
         />
       )}
+      {location && !location.label && locating && !locationError && (
+        <Text className="mt-2 text-sm text-muted">Finding the place name (Google)...</Text>
+      )}
       {locationError && (
         <View className="mt-2 rounded-2xl bg-danger/10 px-4 py-3">
           <Text className="text-sm font-semibold text-danger">{locationError}</Text>
+          {location && !location.label && (
+            <Pressable onPress={retryPlaceName} disabled={locating} className="mt-2">
+              <Text className="text-sm font-bold text-primary">
+                {locating ? 'Trying again...' : '↻ Try again to get the place name'}
+              </Text>
+            </Pressable>
+          )}
         </View>
       )}
 
