@@ -102,8 +102,8 @@ export default function AddExpenseScreen({ route, navigation }: Props) {
               <Pressable
                 key={type}
                 onPress={() => vm.setSplitType(type)}
-                className={`flex-1 items-center rounded-xl py-2.5 ${on ? 'bg-card shadow-sm' : ''}`}
-              >
+             className={`flex-1 items-center rounded-xl py-2.5 ${on ? 'bg-card' : ''}`}
+             style={on ? { boxShadow: '0px 1px 3px rgba(0,0,0,0.12)' } : undefined}              >
                 <Text className={`text-sm font-bold ${on ? 'text-ink' : 'text-muted'}`}>
                   {type === 'equal' ? 'Equally' : 'Custom'}
                 </Text>
