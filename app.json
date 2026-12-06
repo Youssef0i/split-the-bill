@@ -20,6 +20,14 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Split the Bill uses the camera to take a photo of your receipt."
+        }
+      ]
+    ]
   }
 }
