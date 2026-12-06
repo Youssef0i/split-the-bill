@@ -1,15 +1,16 @@
-// VIEW: form to create a group and add its members.
+// VIEW: form to create a group, add its members and (optionally) its location.
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import type { RootStackScreenProps } from '@/navigation/types';
 import { useGroups } from '../hooks/useGroups';
-import AppButton from '@/components/ui/AppButton';
-import Avatar from '@/components/ui/Avatar';
+import { ErrorBox, NeoButton, NeoCard } from '@/components/ui/Neo';
+import { avatarColors, avatarTextColors } from '@/theme/tokens';
 
 type Props = RootStackScreenProps<'CreateGroup'>;
 
-const inputClass = 'rounded-2xl bg-card px-4 py-3.5 text-base text-ink shadow-sm';
-const labelClass = 'mb-2 mt-5 text-xs font-bold uppercase tracking-wider text-muted';
+const labelClass = 'text-xs font-extrabold uppercase tracking-wider text-slate-700';
+const inputClass =
+  'rounded-2xl border-2 border-slate-200 bg-slate-50 px-3.5 py-3 text-sm font-bold text-slate-900';
 
 export default function CreateGroupScreen({ navigation }: Props) {
   const {
@@ -31,89 +32,118 @@ export default function CreateGroupScreen({ navigation }: Props) {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="px-5 pb-10"
+      contentContainerClassName="gap-5 px-4 pb-10 pt-3"
       keyboardShouldPersistTaps="handled"
     >
-      <Text className="mt-2 text-center text-5xl">🎉</Text>
-      <Text className="mt-2 text-center text-sm text-muted">
-        Name your group and add everyone who shares the bills.
-      </Text>
+      <Text className="text-xs text-slate-500">Set up your trip or hangout group</Text>
 
-      <Text className={labelClass}>Group name</Text>
-      <TextInput
-        className={inputClass}
-        placeholder="e.g. Dahab trip 🏖️"
-        placeholderTextColor="#8A8AA0"
-        value={name}
-        onChangeText={setName}
-      />
+      {/* Group name */}
+      <NeoCard small className="gap-2">
+        <Text className={labelClass}>Group name</Text>
+        <TextInput
+          className={inputClass}
+          placeholder="e.g. Sahel Weekend 🌊"
+          placeholderTextColor="#94A3B8"
+          value={name}
+          onChangeText={setName}
+        />
+      </NeoCard>
 
-      <Text className={labelClass}>Members</Text>
-      {members.map((m, i) => (
-        <View key={i} className="mb-2.5 flex-row items-center gap-3">
-          <Avatar name={m || '?'} index={i} />
-          <TextInput
-            className={`${inputClass} flex-1`}
-            placeholder={`Member ${i + 1}`}
-            placeholderTextColor="#8A8AA0"
-            value={m}
-            onChangeText={(v) => updateMember(i, v)}
-          />
-          {members.length > 2 && (
-            <Pressable onPress={() => removeMember(i)} className="p-2" accessibilityLabel="Remove member">
-              <Text className="text-lg text-danger">✕</Text>
-            </Pressable>
-          )}
-        </View>
-      ))}
-      <AppButton
-        label="＋ Add member"
-        variant="outline"
-        onPress={() => setMembers((prev) => [...prev, ''])}
-        className="mt-1"
-      />
-
-      <Text className={labelClass}>Location (optional)</Text>
-      {location ? (
-        <View className="flex-row items-center rounded-2xl bg-card px-4 py-3.5 shadow-sm">
-          <Text className="flex-1 text-base text-ink">
-            📍 {location.label ?? `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}`}
-          </Text>
-          <Pressable onPress={clearLocation} className="p-1" accessibilityLabel="Remove location">
-            <Text className="text-lg text-danger">✕</Text>
+      {/* Members */}
+      <NeoCard small className="gap-3">
+        <View className="flex-row items-center justify-between">
+          <Text className={labelClass}>Members ({members.length})</Text>
+          <Pressable
+            onPress={() => setMembers((prev) => [...prev, ''])}
+            className="rounded-xl bg-violet-100 px-3 py-1.5 active:opacity-70"
+            accessibilityRole="button"
+          >
+            <Text className="text-xs font-extrabold text-violet-700">👤＋ Add member</Text>
           </Pressable>
         </View>
-      ) : (
-        <AppButton
-          label="📍 Use my current location"
-          variant="outline"
-          onPress={fetchMyLocation}
-          loading={locating}
-        />
-      )}
-      {location && !location.label && locating && !locationError && (
-        <Text className="mt-2 text-sm text-muted">Finding the place name (Google)...</Text>
-      )}
-      {locationError && (
-        <View className="mt-2 rounded-2xl bg-danger/10 px-4 py-3">
-          <Text className="text-sm font-semibold text-danger">{locationError}</Text>
-          {location && !location.label && (
-            <Pressable onPress={retryPlaceName} disabled={locating} className="mt-2">
-              <Text className="text-sm font-bold text-primary">
-                {locating ? 'Trying again...' : '↻ Try again to get the place name'}
+
+        {members.map((m, i) => (
+          <View key={i} className="flex-row items-center gap-2">
+            <View
+              className="h-9 w-9 items-center justify-center rounded-xl"
+              style={{ backgroundColor: avatarColors[i % avatarColors.length] }}
+            >
+              <Text className="text-xs font-extrabold" style={{ color: avatarTextColors[i % avatarTextColors.length] }}>
+                {m.trim() ? m.trim().charAt(0).toUpperCase() : i + 1}
               </Text>
+            </View>
+            <TextInput
+              className={`${inputClass} flex-1 py-2.5`}
+              placeholder={`Member ${i + 1} name`}
+              placeholderTextColor="#94A3B8"
+              value={m}
+              onChangeText={(v) => updateMember(i, v)}
+            />
+            {members.length > 2 && (
+              <Pressable
+                onPress={() => removeMember(i)}
+                className="h-9 w-9 items-center justify-center rounded-xl bg-rose-50 active:opacity-70"
+                accessibilityLabel="Remove member"
+              >
+                <Text className="text-sm">🗑️</Text>
+              </Pressable>
+            )}
+          </View>
+        ))}
+      </NeoCard>
+
+      {/* Location (optional): GPS + place name from Google Gemini */}
+      <NeoCard small className="gap-3">
+        <Text className={labelClass}>Location (optional)</Text>
+
+        {location ? (
+          <View className="flex-row items-center justify-between rounded-2xl border-2 border-slate-900 bg-lime-100 p-3">
+            <Text className="flex-1 text-xs font-extrabold text-slate-900" numberOfLines={1}>
+              📍 {location.label ?? `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}`}
+            </Text>
+            <Pressable
+              onPress={clearLocation}
+              className="ml-2 h-6 w-6 items-center justify-center rounded-lg bg-slate-900"
+              accessibilityLabel="Remove location"
+            >
+              <Text className="text-xs text-white">✕</Text>
             </Pressable>
-          )}
-        </View>
-      )}
+          </View>
+        ) : (
+          <Pressable
+            onPress={fetchMyLocation}
+            disabled={locating}
+            className="flex-row items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-slate-100 px-4 py-3 active:opacity-70"
+            accessibilityRole="button"
+          >
+            {locating ? <ActivityIndicator color="#7C3AED" /> : <Text className="text-sm">🧭</Text>}
+            <Text className="text-xs font-bold text-slate-800">Use my current location</Text>
+          </Pressable>
+        )}
 
-      {formError && (
-        <View className="mt-4 rounded-2xl bg-danger/10 px-4 py-3">
-          <Text className="text-sm font-semibold text-danger">{formError}</Text>
-        </View>
-      )}
+        {location && !location.label && locating && !locationError && (
+          <View className="flex-row items-center gap-2.5 rounded-2xl border border-violet-200 bg-violet-50 p-3">
+            <ActivityIndicator size="small" color="#7C3AED" />
+            <Text className="text-xs font-bold text-violet-700">Finding the place name (Google)...</Text>
+          </View>
+        )}
 
-      <AppButton label="Create group" onPress={onSave} loading={saving} className="mt-6" />
+        {locationError && (
+          <ErrorBox message={locationError}>
+            {location && !location.label && (
+              <Pressable onPress={retryPlaceName} disabled={locating} className="mt-2">
+                <Text className="text-xs font-extrabold text-violet-700">
+                  {locating ? 'Trying again...' : '↻ Try again to get the place name'}
+                </Text>
+              </Pressable>
+            )}
+          </ErrorBox>
+        )}
+      </NeoCard>
+
+      {formError && <ErrorBox message={formError} />}
+
+      <NeoButton label="Create group" onPress={onSave} loading={saving} />
     </ScrollView>
   );
 }

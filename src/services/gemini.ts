@@ -2,9 +2,11 @@
 // Shared by every feature that uses Gemini. The key comes from .env (never committed).
 const API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
 // Models to try in order. If one is busy (503) or over its free limit (429), try the next.
-const MODELS = (process.env.EXPO_PUBLIC_GEMINI_MODEL ?? 'gemini-flash-latest,gemini-flash-lite-latest,gemini-2.5-flash')
+const MODELS: string[] = String(
+  process.env.EXPO_PUBLIC_GEMINI_MODEL ?? 'gemini-flash-latest,gemini-flash-lite-latest,gemini-2.5-flash',
+)
   .split(',')
-  .map((m) => m.trim());
+  .map((m: string) => m.trim());
 
 const endpoint = (model: string) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
@@ -18,7 +20,7 @@ export async function askGemini(prompt: string): Promise<string> {
 
   let lastStatus = 0;
   // Each model gets 2 tries, with a short wait, because the free tier is often busy.
-  const attempts = MODELS.flatMap((model) => [model, model]);
+  const attempts = MODELS.flatMap((model: string) => [model, model]);
   for (let i = 0; i < attempts.length; i++) {
     const model = attempts[i];
     if (i > 0) await wait(1500);

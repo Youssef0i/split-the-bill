@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { avatarColors } from '@/theme/tokens';
+import { avatarColors, avatarTextColors } from '@/theme/tokens';
 
 // A colored circle with the member's first letter.
 export default function Avatar({
@@ -19,7 +19,9 @@ export default function Avatar({
       className={`${box} items-center justify-center rounded-full border-2 border-card`}
       style={{ backgroundColor: avatarColors[index % avatarColors.length] }}
     >
-      <Text className={`${text} font-extrabold text-white`}>{name.charAt(0).toUpperCase()}</Text>
+      <Text className={`${text} font-extrabold`} style={{ color: avatarTextColors[index % avatarTextColors.length] }}>
+        {name.charAt(0).toUpperCase()}
+      </Text>
     </View>
   );
 }
