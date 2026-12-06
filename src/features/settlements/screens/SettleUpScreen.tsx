@@ -1,5 +1,5 @@
-// VIEW: record a payment between two members.
-import React from 'react';
+// VIEW: record a payment between two members, or edit an existing one.
+import React, { useLayoutEffect } from 'react'; // NEW: useLayoutEffect
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import type { RootStackScreenProps } from '@/navigation/types';
 import { PAYMENT_METHODS, useSettleUp } from '../hooks/useSettleUp';
@@ -15,10 +15,17 @@ type Props = RootStackScreenProps<'SettleUp'>;
 const labelClass = 'mb-2 mt-5 text-xs font-bold uppercase tracking-wider text-muted';
 
 export default function SettleUpScreen({ route, navigation }: Props) {
-  const { groupId, from, to, amount } = route.params;
-  const vm = useSettleUp(groupId, { from, to, amount });
+  const { groupId, from, to, amount, paymentId } = route.params; // NEW: paymentId
+  const vm = useSettleUp(groupId, { from, to, amount, paymentId });
+
+  // NEW: show "Edit Payment" in the top bar when editing.
+  useLayoutEffect(() => {
+    navigation.setOptions({ title: vm.isEdit ? 'Edit Payment' : 'Record Payment' });
+  }, [navigation, vm.isEdit]);
 
   if (!vm.group) return <ErrorView message="This group was not found." />;
+  // NEW: the payment being edited was deleted.
+  if (vm.paymentMissing) return <ErrorView message="This payment was not found. It may have been deleted." />;
 
   const onSave = async () => {
     const ok = await vm.save();
@@ -104,7 +111,8 @@ export default function SettleUpScreen({ route, navigation }: Props) {
       </ScrollView>
 
       <View className="px-5 pb-8 pt-2">
-        <AppButton label="Confirm payment" onPress={onSave} loading={vm.saving} />
+        {/* NEW: button text changes in edit mode */}
+        <AppButton label={vm.isEdit ? 'Save changes' : 'Confirm payment'} onPress={onSave} loading={vm.saving} />
       </View>
     </View>
   );

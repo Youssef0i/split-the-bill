@@ -12,7 +12,7 @@ export type RootStackParamList = {
   Statistics: { groupId: string };
   // settlements (Member C)
   Balances: { groupId: string };
-  SettleUp: { groupId: string; from?: string; to?: string; amount?: number };
+    SettleUp: { groupId: string; from?: string; to?: string; amount?: number; paymentId?: string }; // paymentId = edit mode
   PaymentHistory: { groupId: string };
 };
 

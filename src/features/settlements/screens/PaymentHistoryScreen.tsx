@@ -1,4 +1,4 @@
-// VIEW: every payment recorded in a group, newest first. Each payment can be deleted (2 taps).
+// VIEW: every payment recorded in a group, newest first. Each payment can be edited or deleted (2 taps).
 import React from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import type { RootStackScreenProps } from '@/navigation/types';
@@ -10,8 +10,9 @@ import { formatMoney } from '@/theme/tokens';
 
 type Props = RootStackScreenProps<'PaymentHistory'>;
 
-export default function PaymentHistoryScreen({ route }: Props) {
-  const vm = usePaymentHistory(route.params.groupId);
+export default function PaymentHistoryScreen({ route, navigation }: Props) { // NEW: navigation
+  const groupId = route.params.groupId;
+  const vm = usePaymentHistory(groupId);
 
   if (vm.status === 'loading') return <Loader />;
   if (vm.status === 'error') return <ErrorView message={vm.error ?? ''} onRetry={vm.reload} />;
@@ -66,13 +67,22 @@ export default function PaymentHistoryScreen({ route }: Props) {
               <Text className="text-base font-extrabold text-success">{formatMoney(item.amount)}</Text>
             </View>
 
-            {/* Delete: first tap asks, second tap deletes. */}
+            {/* Edit opens the payment form; Delete needs two taps. */}
             <View className="mt-3 flex-row justify-end gap-4">
               {confirming ? (
                 <Pressable onPress={vm.cancelDelete} accessibilityRole="button">
                   <Text className="text-sm font-semibold text-muted">Cancel</Text>
                 </Pressable>
-              ) : null}
+              ) : (
+                // NEW: Edit button (hidden while confirming a delete)
+                <Pressable
+                  onPress={() => navigation.navigate('SettleUp', { groupId, paymentId: item.id })}
+                  accessibilityRole="button"
+                  accessibilityLabel="Edit payment"
+                >
+                  <Text className="text-sm font-bold text-primary">Edit</Text>
+                </Pressable>
+              )}
               <Pressable
                 onPress={() => vm.onDeletePress(item.id)}
                 accessibilityRole="button"
