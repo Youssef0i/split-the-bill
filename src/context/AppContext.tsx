@@ -16,6 +16,7 @@ interface AppContextValue {
   updateExpense: (expenseId: string, changes: Omit<Expense, 'id' | 'createdAt'>) => Promise<void>;
   deleteExpense: (expenseId: string) => Promise<void>;
   addSettlement: (s: Omit<Settlement, 'id' | 'createdAt'>) => Promise<void>;
+  deleteSettlement: (settlementId: string) => Promise<void>; // NEW
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
@@ -90,9 +91,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await commit({ ...data, settlements: [settlement, ...data.settlements] });
   };
 
+  // NEW: deleting a payment removes it, so the balances go back to how they were before it.
+  const deleteSettlement = async (settlementId: string) => {
+    await commit({ ...data, settlements: data.settlements.filter((s) => s.id !== settlementId) });
+  };
+
   return (
     <AppContext.Provider
-      value={{ data, status, error, reload, addGroup, deleteGroup, addExpense, updateExpense, deleteExpense, addSettlement }}
+      value={{
+        data,
+        status,
+        error,
+        reload,
+        addGroup,
+        deleteGroup,
+        addExpense,
+        updateExpense,
+        deleteExpense,
+        addSettlement,
+        deleteSettlement, // NEW
+      }}
     >
       {children}
     </AppContext.Provider>
