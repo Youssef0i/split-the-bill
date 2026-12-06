@@ -1,4 +1,4 @@
-// VIEW: balances of every member and the fewest payments to settle up.
+// VIEW: balances of every member, the fewest payments to settle up, and an AI summary.
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import type { RootStackScreenProps } from '@/navigation/types';
@@ -79,6 +79,32 @@ export default function BalancesScreen({ route, navigation }: Props) {
         <Text className="mt-1 text-center text-xs text-muted">
           Tap “Mark paid” after someone pays back, so the app can update the balances.
         </Text>
+
+        {/* NEW: AI summary (Google Gemini API). Only when someone still owes money. */}
+        {!vm.allSettled && (
+          <>
+            <Text className={sectionClass}>AI summary</Text>
+            <Card>
+              {vm.summary ? (
+                <Text className="text-[15px] leading-6 text-ink">{vm.summary}</Text>
+              ) : (
+                <Text className="text-sm text-muted">
+                  Let Gemini write a short message of who pays whom, ready to send to the group.
+                </Text>
+              )}
+              {vm.summaryError ? (
+                <Text className="mt-3 text-sm font-semibold text-danger">{vm.summaryError}</Text>
+              ) : null}
+              <AppButton
+                className="mt-4"
+                variant="outline"
+                label={vm.summary || vm.summaryError ? '↻ Try again' : '✨ Summarize with AI'}
+                loading={vm.summaryLoading}
+                onPress={vm.requestSummary}
+              />
+            </Card>
+          </>
+        )}
       </ScrollView>
 
       <View className="px-5 pb-8 pt-2">
