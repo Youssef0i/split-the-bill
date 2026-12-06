@@ -1,6 +1,7 @@
 // VIEWMODEL for the Home and Create Group screens.
 import { useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
+import { validateGroup } from '../validateGroup';
 
 export function useGroups() {
   const { data, status, error, reload, addGroup } = useAppContext();
@@ -26,10 +27,10 @@ export function useGroups() {
   /** Validates the form, then saves. Returns the new group id or null. */
   const createGroup = async (name: string, memberNames: string[]) => {
     const members = memberNames.map((m) => m.trim()).filter(Boolean);
-    if (!name.trim()) return setFormError('Enter a group name'), null;
-    if (members.length < 2) return setFormError('Add at least 2 members'), null;
-    if (new Set(members.map((m) => m.toLowerCase())).size !== members.length) {
-      return setFormError('Member names must be different'), null;
+    const problem = validateGroup(name, members);
+    if (problem) {
+      setFormError(problem);
+      return null;
     }
 
     setFormError(null);
