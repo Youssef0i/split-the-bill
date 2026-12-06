@@ -1,23 +1,32 @@
-// VIEW: form to add an expense. All logic lives in useAddExpense (ViewModel).
+// VIEW: Add / Edit Expense screen. All logic lives in useAddExpense (ViewModel).
 import React, { useEffect } from 'react';
-import { Image, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator, Image, Linking, Pressable, ScrollView, Text, TextInput, View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { RootStackScreenProps } from '@/navigation/types';
 import { CATEGORIES, useAddExpense } from '../hooks/useAddExpense';
 import { ErrorView } from '@/components/ui/StateViews';
-import AppButton from '@/components/ui/AppButton';
 import Avatar from '@/components/ui/Avatar';
-import Card from '@/components/ui/Card';
-import Chip from '@/components/ui/Chip';
-import { categoryEmoji } from '@/lib/categories';
+import { ErrorBox, NeoButton, NeoCard, neoShadowSm } from '@/components/ui/Neo';
+import { colors } from '@/theme/tokens';
 
 type Props = RootStackScreenProps<'AddExpense'>;
 
-const labelClass = 'mb-2 mt-5 text-xs font-bold uppercase tracking-wider text-muted';
+// One icon per category instead of emoji.
+const categoryIcon: Record<string, keyof typeof Ionicons.glyphMap> = {
+  Food: 'restaurant',
+  Transport: 'car',
+  Stay: 'bed',
+  Shopping: 'bag-handle',
+  Other: 'sparkles',
+};
+
+const sectionLabel = 'mb-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-500';
 
 export default function AddExpenseScreen({ route, navigation }: Props) {
   const vm = useAddExpense(route.params.groupId, route.params.expenseId);
 
-  // Same screen is used to edit: change the title in edit mode.
   useEffect(() => {
     if (vm.isEdit) navigation.setOptions({ title: 'Edit Expense' });
   }, [vm.isEdit, navigation]);
@@ -31,149 +40,234 @@ export default function AddExpenseScreen({ route, navigation }: Props) {
 
   return (
     <View className="flex-1 bg-background">
-      <ScrollView contentContainerClassName="px-5 pb-6" keyboardShouldPersistTaps="handled">
-        {/* Big amount, like a payment app */}
-        <View className="mt-2 flex-row items-end justify-center">
-          <Text className="mb-2 mr-2 text-lg font-bold text-muted">EGP</Text>
-          <TextInput
-            className="min-w-[80px] text-center text-5xl font-extrabold text-ink"
-            placeholder="0"
-            placeholderTextColor="#C9C7D6"
-            keyboardType="decimal-pad"
-            value={vm.amount}
-            onChangeText={vm.setAmount}
-          />
-        </View>
-        <TextInput
-          className="mt-4 rounded-2xl bg-card px-4 py-3.5 text-center text-base text-ink shadow-sm"
-          placeholder={`${categoryEmoji[vm.category] ?? ''} What was it for?`}
-          placeholderTextColor="#8A8AA0"
-          value={vm.title}
-          onChangeText={vm.setTitle}
-        />
+      <ScrollView contentContainerClassName="px-4 pb-6 pt-2" keyboardShouldPersistTaps="handled">
 
-        <AppButton
-          label="Scan receipt"
-          variant="outline"
-          onPress={vm.scanReceipt}
-          loading={vm.scanning}
-          className="mt-3"
-        />
-        {vm.receiptUri && (
-          <View className="mt-3 flex-row items-center gap-3">
-            <Image source={{ uri: vm.receiptUri }} className="h-20 w-16 rounded-lg" />
-            <Pressable onPress={vm.removeReceipt} accessibilityRole="button">
-              <Text className="font-semibold text-danger">Remove</Text>
-            </Pressable>
+                <NeoCard className="mb-4">
+          <Text className={sectionLabel}>Amount (EGP)</Text>
+          <View className="flex-row items-center rounded-2xl border-2 border-slate-200 bg-slate-50 px-4">
+            <Text className="mr-2 font-extrabold text-slate-400">EGP</Text>
+            <TextInput
+              className="flex-1 py-3 text-xl font-extrabold text-slate-900"
+              placeholder="0.00"
+              placeholderTextColor={colors.muted}
+              keyboardType="decimal-pad"
+              value={vm.amount}
+              onChangeText={vm.setAmount}
+              accessibilityLabel="Amount in Egyptian pounds"
+            />
           </View>
-        )}
 
+          <Text className={`${sectionLabel} mt-4`}>Title</Text>
+          <TextInput
+            className="rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-3 font-bold text-slate-900"
+            placeholder="e.g. Dinner"
+            placeholderTextColor={colors.muted}
+            value={vm.title}
+            onChangeText={vm.setTitle}
+            maxLength={40}
+            accessibilityLabel="Expense title"
+          />
+        </NeoCard>
 
-        <Text className={labelClass}>Paid by</Text>
-        <View className="flex-row flex-wrap">
-          {vm.members.map((m, i) => (
-            <Chip
-              key={m.id}
-              label={m.name}
-              selected={vm.paidBy === m.id}
-              onPress={() => vm.setPaidBy(m.id)}
-              left={<Avatar name={m.name} index={i} size="sm" />}
-            />
-          ))}
-        </View>
-
-        <Text className={labelClass}>Category</Text>
-        <View className="flex-row flex-wrap">
-          {CATEGORIES.map((c) => (
-            <Chip
-              key={c}
-              label={`${categoryEmoji[c]} ${c}`}
-              selected={vm.category === c}
-              onPress={() => vm.setCategory(c)}
-            />
-          ))}
-        </View>
-
-        <Text className={labelClass}>Split</Text>
-        <View className="flex-row rounded-2xl bg-line p-1">
-          {(['equal', 'custom'] as const).map((type) => {
-            const on = vm.splitType === type;
-            return (
-              <Pressable
-                key={type}
-                onPress={() => vm.setSplitType(type)}
-             className={`flex-1 items-center rounded-xl py-2.5 ${on ? 'bg-card' : ''}`}
-             style={on ? { boxShadow: '0px 1px 3px rgba(0,0,0,0.12)' } : undefined}              >
-                <Text className={`text-sm font-bold ${on ? 'text-ink' : 'text-muted'}`}>
-                  {type === 'equal' ? 'Equally' : 'Custom'}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <Card className="mt-3">
-          {vm.members.map((m, i) => {
-            const isOn = vm.selected.includes(m.id);
-            return (
-              <View key={m.id} className="flex-row items-center justify-between py-2">
+                <NeoCard className="mb-4">
+          <Text className={sectionLabel}>Paid by</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {vm.members.map((m, i) => {
+              const on = vm.paidBy === m.id;
+              return (
                 <Pressable
-                  onPress={() => vm.toggleMember(m.id)}
-                  className="flex-1 flex-row items-center gap-3"
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: isOn }}
+                  key={m.id}
+                  onPress={() => vm.setPaidBy(m.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`Paid by ${m.name}`}
+                  className={`min-h-[44px] flex-row items-center gap-2 rounded-xl border-2 px-3 ${
+                    on ? 'border-slate-900 bg-slate-900' : 'border-slate-200 bg-slate-50'
+                  }`}
                 >
-                  <View
-                    className={`h-6 w-6 items-center justify-center rounded-lg border-2 ${isOn ? 'border-primary bg-primary' : 'border-line bg-card'
-                      }`}
-                  >
-                    {isOn && <Text className="text-xs font-bold text-white">✓</Text>}
-                  </View>
                   <Avatar name={m.name} index={i} size="sm" />
-                  <Text className={`text-[15px] font-semibold ${isOn ? 'text-ink' : 'text-muted'}`}>
+                  <Text className={`text-xs font-extrabold ${on ? 'text-lime-400' : 'text-slate-700'}`}>
                     {m.name}
                   </Text>
                 </Pressable>
-
-                {isOn && vm.splitType === 'custom' ? (
-                  <TextInput
-                    className="w-24 rounded-xl bg-background px-3 py-2 text-right font-bold text-ink"
-                    placeholder="0"
-                    placeholderTextColor="#8A8AA0"
-                    keyboardType="decimal-pad"
-                    value={vm.customAmounts[m.id] ?? ''}
-                    onChangeText={(v) => vm.setCustomAmount(m.id, v)}
-                  />
-                ) : (
-                  <Text className="text-base font-extrabold text-ink">
-                    {isOn && vm.preview[m.id] !== undefined ? vm.preview[m.id].toFixed(2) : '—'}
-                  </Text>
-                )}
-              </View>
-            );
-          })}
-        </Card>
-
-        {vm.error && (
-          <View className="mt-2 rounded-2xl bg-danger/10 px-4 py-3">
-            <Text className="text-sm font-semibold text-danger">{vm.error}</Text>
+              );
+            })}
           </View>
-        )}
-        {vm.notice && (
-          <View className="mt-2 rounded-2xl bg-card px-4 py-3">
-            <Text className="text-sm text-ink">{vm.notice}</Text>
+        </NeoCard>
+
+        <NeoCard className="mb-4">
+          <Text className={sectionLabel}>Category</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {CATEGORIES.map((c) => {
+              const on = vm.category === c;
+              return (
+                <Pressable
+                  key={c}
+                  onPress={() => vm.setCategory(c)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`Category ${c}`}
+                  className={`min-h-[56px] w-[31%] items-center justify-center gap-1 rounded-2xl border-2 ${
+                    on ? 'border-slate-900 bg-lime-200' : 'border-slate-200 bg-slate-50'
+                  }`}
+                  style={on ? neoShadowSm : undefined}
+                >
+                  <Ionicons name={categoryIcon[c]} size={18} color={on ? colors.dark : colors.muted} />
+                  <Text className={`text-xs font-extrabold ${on ? 'text-slate-950' : 'text-slate-600'}`}>{c}</Text>
+                </Pressable>
+              );
+            })}
           </View>
-        )}
-        {vm.cameraBlocked && (
-          <AppButton label="Open settings" variant="outline" onPress={() => Linking.openSettings()} className="mt-2" />
-        )}
+        </NeoCard>
+
+                <NeoCard className="mb-4">
+          <View className="mb-3 flex-row items-center justify-between">
+            <Text className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Split</Text>
+            <View className="flex-row rounded-xl border border-slate-200 bg-slate-100 p-1">
+              {(['equal', 'custom'] as const).map((type) => {
+                const on = vm.splitType === type;
+                return (
+                  <Pressable
+                    key={type}
+                    onPress={() => vm.setSplitType(type)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    className={`min-h-[36px] justify-center rounded-lg px-3 ${on ? 'bg-slate-900' : ''}`}
+                  >
+                    <Text className={`text-xs font-extrabold ${on ? 'text-lime-400' : 'text-slate-600'}`}>
+                      {type === 'equal' ? 'Equally' : 'Custom'}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View className="gap-2">
+            {vm.members.map((m, i) => {
+              const isOn = vm.selected.includes(m.id);
+              return (
+                <View
+                  key={m.id}
+                  className="flex-row items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 p-2.5"
+                >
+                  <Pressable
+                    onPress={() => vm.toggleMember(m.id)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: isOn }}
+                    accessibilityLabel={m.name}
+                    className="min-h-[44px] flex-1 flex-row items-center gap-2"
+                  >
+                    <View
+                      className={`h-6 w-6 items-center justify-center rounded-lg border-2 border-slate-900 ${
+                        isOn ? 'bg-lime-400' : 'bg-white'
+                      }`}
+                    >
+                      {isOn && <Ionicons name="checkmark" size={14} color={colors.dark} />}
+                    </View>
+                    <Avatar name={m.name} index={i} size="sm" />
+                    <Text className={`text-sm font-bold ${isOn ? 'text-slate-800' : 'text-slate-400 line-through'}`}>
+                      {m.name}
+                    </Text>
+                  </Pressable>
+
+                  {isOn && vm.splitType === 'custom' ? (
+                    <TextInput
+                      className="w-24 rounded-xl border-2 border-slate-300 bg-white px-2.5 py-1.5 text-right text-xs font-extrabold text-slate-900"
+                      placeholder="0"
+                      placeholderTextColor={colors.muted}
+                      keyboardType="decimal-pad"
+                      value={vm.customAmounts[m.id] ?? ''}
+                      onChangeText={(v) => vm.setCustomAmount(m.id, v)}
+                      accessibilityLabel={`${m.name} share`}
+                    />
+                  ) : (
+                    <Text className={`text-xs font-extrabold ${isOn ? 'text-slate-900' : 'text-slate-400'}`}>
+                      {isOn && vm.preview[m.id] !== undefined ? `EGP ${vm.preview[m.id].toFixed(2)}` : '—'}
+                    </Text>
+                  )}
+                </View>
+              );
+            })}
+          </View>
+        </NeoCard>
+
+        <NeoCard className="mb-4">
+          <View className="mb-2 flex-row items-center gap-1.5">
+            <Ionicons name="receipt" size={14} color={colors.dark} />
+            <Text className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Receipt</Text>
+          </View>
+
+          {vm.receiptUri && (
+            <View className="mb-2 overflow-hidden rounded-2xl border-2 border-slate-900">
+              <Image source={{ uri: vm.receiptUri }} className="h-40 w-full" resizeMode="cover" />
+              <Pressable
+                onPress={vm.removeReceipt}
+                accessibilityRole="button"
+                accessibilityLabel="Remove receipt photo"
+                className="absolute right-2 top-2 min-h-[36px] justify-center rounded-xl bg-rose-600 px-3"
+              >
+                <Text className="text-xs font-bold text-white">Remove</Text>
+              </Pressable>
+            </View>
+          )}
+
+          <Pressable
+            onPress={vm.scanReceipt}
+            disabled={vm.scanning}
+            accessibilityRole="button"
+            accessibilityLabel="Scan receipt with camera"
+            accessibilityState={{ disabled: vm.scanning, busy: vm.scanning }}
+            className={`min-h-[56px] flex-row items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-400 bg-slate-100 ${
+              vm.scanning ? 'opacity-60' : ''
+            }`}
+          >
+            {vm.scanning ? (
+              <>
+                <ActivityIndicator color={colors.dark} />
+                <Text className="text-xs font-bold text-slate-700">Reading receipt...</Text>
+              </>
+            ) : (
+              <>
+                <Ionicons name="camera" size={18} color={colors.dark} />
+                <Text className="text-xs font-bold text-slate-700">
+                  {vm.receiptUri ? 'Scan again' : 'Scan receipt'}
+                </Text>
+              </>
+            )}
+          </Pressable>
+
+          {vm.notice && (
+            <View className="mt-2 flex-row items-start gap-2 rounded-2xl border-2 border-slate-900 bg-lime-100 p-3">
+              <Ionicons name="information-circle" size={16} color={colors.dark} />
+              <Text className="flex-1 text-xs font-bold text-slate-900">{vm.notice}</Text>
+            </View>
+          )}
+
+          {vm.cameraBlocked && (
+            <NeoButton
+              label="Open settings"
+              variant="white"
+              small
+              onPress={() => Linking.openSettings()}
+              className="mt-2"
+            />
+          )}
+        </NeoCard>
+
       </ScrollView>
 
-      <View className="px-5 pb-8 pt-2">
-        <AppButton
+            <View className="px-4 pb-8 pt-2">
+        {vm.error && (
+          <View className="mb-2">
+            <ErrorBox message={vm.error} />
+          </View>
+        )}
+        <NeoButton
           label={vm.isEdit ? 'Save changes' : 'Save expense'}
           onPress={onSave}
           loading={vm.saving}
+          disabled={vm.scanning}
         />
       </View>
     </View>
