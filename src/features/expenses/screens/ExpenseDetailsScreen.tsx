@@ -1,6 +1,6 @@
 // VIEW: one expense — amount, who paid, and each member's share.
-import React, { useEffect } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Image, ScrollView, Text, View } from 'react-native';
 import type { RootStackScreenProps } from '@/navigation/types';
 import { useExpenseDetails } from '../hooks/useExpenseDetails';
 import { ErrorView, Loader } from '@/components/ui/StateViews';
@@ -14,7 +14,7 @@ type Props = RootStackScreenProps<'ExpenseDetails'>;
 
 export default function ExpenseDetailsScreen({ route, navigation }: Props) {
   const vm = useExpenseDetails(route.params.expenseId);
-
+  const [photoFailed, setPhotoFailed] = useState(false);
   useEffect(() => {
     if (vm.expense) navigation.setOptions({ title: vm.expense.title });
   }, [vm.expense, navigation]);
@@ -66,6 +66,23 @@ export default function ExpenseDetailsScreen({ route, navigation }: Props) {
             </View>
           ))}
         </Card>
+        {e.receiptUri && (
+          <>
+            <Text className="mb-3 mt-5 text-lg font-extrabold text-ink">Receipt</Text>
+            {photoFailed ? (
+              <Card>
+                <Text className="text-sm text-muted">Receipt photo not available.</Text>
+              </Card>
+            ) : (
+              <Image
+                source={{ uri: e.receiptUri }}
+                className="h-80 w-full rounded-2xl"
+                resizeMode="contain"
+                onError={() => setPhotoFailed(true)}
+              />
+            )}
+          </>
+        )}
 
         {vm.error && (
           <View className="mt-2 rounded-2xl bg-danger/10 px-4 py-3">
