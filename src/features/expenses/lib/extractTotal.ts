@@ -18,7 +18,17 @@ const PRICE = /(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}(?!\d)/g;
 // "1,425.00" -> 1425
 const toNumber = (s: string) => Number(s.replace(/,/g, ''));
 
-export function extractTotal(text: string): number | null {
+// Arabic receipts often print Arabic-Indic digits: "١٢٠" -> "120".
+// ٠-٩ (Arabic) and ۰-۹ (Persian) become 0-9; ٫ (Arabic decimal) -> "." and ٬ (Arabic thousands) -> ",".
+const toWesternDigits = (s: string) =>
+  s
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/٫/g, '.')
+    .replace(/٬/g, ',');
+
+export function extractTotal(input: string): number | null {
+  const text = toWesternDigits(input);
   const lines = text
     .split(/\r?\n/)
     .map((line) => line.trim())
