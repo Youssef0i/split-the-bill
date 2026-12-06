@@ -1,8 +1,9 @@
 // VIEW: record a payment between two members, or edit an existing one.
-import React, { useLayoutEffect } from 'react'; // NEW: useLayoutEffect
+import React, { useLayoutEffect } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import type { RootStackScreenProps } from '@/navigation/types';
 import { PAYMENT_METHODS, useSettleUp } from '../hooks/useSettleUp';
+import { paymentSentence, speak } from '../speakPayment'; // NEW
 import { ErrorView } from '@/components/ui/StateViews';
 import AppButton from '@/components/ui/AppButton';
 import Avatar from '@/components/ui/Avatar';
@@ -15,21 +16,25 @@ type Props = RootStackScreenProps<'SettleUp'>;
 const labelClass = 'mb-2 mt-5 text-xs font-bold uppercase tracking-wider text-muted';
 
 export default function SettleUpScreen({ route, navigation }: Props) {
-  const { groupId, from, to, amount, paymentId } = route.params; // NEW: paymentId
+  const { groupId, from, to, amount, paymentId } = route.params;
   const vm = useSettleUp(groupId, { from, to, amount, paymentId });
 
-  // NEW: show "Edit Payment" in the top bar when editing.
+  // Show "Edit Payment" in the top bar when editing.
   useLayoutEffect(() => {
     navigation.setOptions({ title: vm.isEdit ? 'Edit Payment' : 'Record Payment' });
   }, [navigation, vm.isEdit]);
 
   if (!vm.group) return <ErrorView message="This group was not found." />;
-  // NEW: the payment being edited was deleted.
+  // The payment being edited was deleted.
   if (vm.paymentMissing) return <ErrorView message="This payment was not found. It may have been deleted." />;
 
   const onSave = async () => {
     const ok = await vm.save();
-    if (ok) navigation.goBack();
+    if (ok) {
+      // NEW: the phone reads the saved payment out loud (device feature: expo-speech).
+      speak(paymentSentence(vm.memberName(vm.from), vm.memberName(vm.to), Number(vm.amount)));
+      navigation.goBack();
+    }
   };
 
   return (
@@ -111,7 +116,6 @@ export default function SettleUpScreen({ route, navigation }: Props) {
       </ScrollView>
 
       <View className="px-5 pb-8 pt-2">
-        {/* NEW: button text changes in edit mode */}
         <AppButton label={vm.isEdit ? 'Save changes' : 'Confirm payment'} onPress={onSave} loading={vm.saving} />
       </View>
     </View>

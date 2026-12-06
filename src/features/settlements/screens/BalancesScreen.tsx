@@ -80,7 +80,7 @@ export default function BalancesScreen({ route, navigation }: Props) {
           Tap “Mark paid” after someone pays back, so the app can update the balances.
         </Text>
 
-        {/* NEW: AI summary (Google Gemini API). Only when someone still owes money. */}
+        {/* AI summary (Google Gemini API). Only when someone still owes money. */}
         {!vm.allSettled && (
           <>
             <Text className={sectionClass}>AI summary</Text>
@@ -95,8 +95,16 @@ export default function BalancesScreen({ route, navigation }: Props) {
               {vm.summaryError ? (
                 <Text className="mt-3 text-sm font-semibold text-danger">{vm.summaryError}</Text>
               ) : null}
+              {/* NEW: read the summary aloud (device feature: expo-speech) */}
+              {vm.summary ? (
+                <AppButton
+                  className="mt-4"
+                  label={vm.speaking ? '⏹ Stop' : '🔊 Read aloud'}
+                  onPress={vm.toggleSpeak}
+                />
+              ) : null}
               <AppButton
-                className="mt-4"
+                className="mt-3"
                 variant="outline"
                 label={vm.summary || vm.summaryError ? '↻ Try again' : '✨ Summarize with AI'}
                 loading={vm.summaryLoading}

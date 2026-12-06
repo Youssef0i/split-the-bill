@@ -1,10 +1,11 @@
 // VIEWMODEL for the Balances screen: who owes whom, the suggested payments,
-// and an AI (Gemini) summary of the payments.
-import { useMemo, useState } from 'react';
+// an AI (Gemini) summary of the payments, and reading it aloud (expo-speech).
+import { useEffect, useMemo, useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import { selectGroup } from '@/lib/selectGroup';
 import { suggestTransfers } from '@/lib/splitCalculator';
 import { getSettleSummary } from '../settleSummary';
+import { speak, stopSpeaking } from '../speakPayment'; // NEW
 
 export function useBalances(groupId: string) {
   const { data, status, error, reload } = useAppContext();
@@ -21,8 +22,16 @@ export function useBalances(groupId: string) {
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryError, setSummaryError] = useState<string | null>(null);
 
+  // NEW: true while the phone is reading the summary out loud.
+  const [speaking, setSpeaking] = useState(false);
+
+  // NEW: stop reading when the user leaves the screen.
+  useEffect(() => () => stopSpeaking(), []);
+
   const requestSummary = async () => {
     if (!view.group) return;
+    stopSpeaking(); // NEW: don't read an old summary while getting a new one
+    setSpeaking(false);
     setSummaryLoading(true);
     setSummaryError(null);
     try {
@@ -35,6 +44,18 @@ export function useBalances(groupId: string) {
     }
   };
 
+  // NEW: first tap reads the summary, second tap stops it.
+  const toggleSpeak = () => {
+    if (!summary) return;
+    if (speaking) {
+      stopSpeaking();
+      setSpeaking(false);
+      return;
+    }
+    setSpeaking(true);
+    speak(summary, () => setSpeaking(false));
+  };
+
   return {
     ...view,
     status,
@@ -44,5 +65,7 @@ export function useBalances(groupId: string) {
     summaryLoading,
     summaryError,
     requestSummary,
+    speaking, // NEW
+    toggleSpeak, // NEW
   };
 }
