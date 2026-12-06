@@ -26,12 +26,13 @@ export default function AppNavigator() {
       <Stack.Navigator
         screenOptions={{
           headerStyle: { backgroundColor: colors.background },
-          headerTintColor: colors.text,
+          headerTintColor: colors.dark,
+          headerTitleStyle: { fontWeight: '800' },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Split the Bill' }} />
+        <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Split the Bill', headerShown: false }} />
         <Stack.Screen name="CreateGroup" component={CreateGroupScreen} options={{ title: 'New Group' }} />
         <Stack.Screen name="GroupDetails" component={GroupDetailsScreen} options={{ title: 'Group' }} />
 
