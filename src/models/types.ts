@@ -38,6 +38,7 @@ export interface Expense {
   splitType: SplitType;
   shares: ExpenseShare[];
   category?: string;
+  receiptUri?: string; // path of the receipt photo saved on the phone (optional)
   createdAt: string;
 }
 
