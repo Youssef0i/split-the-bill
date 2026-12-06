@@ -56,17 +56,21 @@ export function useAddExpense(groupId: string, expenseId?: string) {
     return Object.fromEntries(selected.map((id) => [id, Number(customAmounts[id]) || 0]));
   }, [splitType, total, selected, customAmounts]);
 
-  /** Takes a photo of the receipt, reads its text with Gemini and fills in the amount. */
-  const scanReceipt = async () => {
+  /** Gets a receipt photo (camera or gallery), reads its text with Gemini and fills in the amount. */
+  const scanReceipt = async (source: 'camera' | 'library' = 'camera') => {
     setError(null);
     setNotice(null);
     setScanning(true);
     try {
-      const photo = await takeReceiptPhoto();
-      if (photo.status === 'cancelled') return; // closing the camera is not an error
+      const photo = await takeReceiptPhoto(source);
+      if (photo.status === 'cancelled') return; // closing the camera/gallery is not an error
       if (photo.status === 'denied') {
         setCameraBlocked(!photo.canAskAgain);
-        setError('Camera permission is needed to scan a receipt.');
+        setError(
+          source === 'camera'
+            ? 'Camera permission is needed to scan a receipt.'
+            : 'Photo library permission is needed to choose a receipt.',
+        );
         return;
       }
 

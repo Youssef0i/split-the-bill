@@ -212,30 +212,39 @@ export default function AddExpenseScreen({ route, navigation }: Props) {
             </View>
           )}
 
-          <Pressable
-            onPress={vm.scanReceipt}
-            disabled={vm.scanning}
-            accessibilityRole="button"
-            accessibilityLabel="Scan receipt with camera"
-            accessibilityState={{ disabled: vm.scanning, busy: vm.scanning }}
-            className={`min-h-[56px] flex-row items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-400 bg-slate-100 ${
-              vm.scanning ? 'opacity-60' : ''
-            }`}
-          >
-            {vm.scanning ? (
-              <>
-                <ActivityIndicator color={colors.dark} />
-                <Text className="text-xs font-bold text-slate-700">Reading receipt...</Text>
-              </>
-            ) : (
-              <>
+          {vm.scanning ? (
+            // One full-width box while the photo is being read, so nothing can be pressed twice.
+            <View
+              accessibilityRole="progressbar"
+              accessibilityLabel="Reading receipt"
+              accessibilityState={{ disabled: true, busy: true }}
+              className="min-h-[56px] flex-row items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-400 bg-slate-100 opacity-60"
+            >
+              <ActivityIndicator color={colors.dark} />
+              <Text className="text-xs font-bold text-slate-700">Reading receipt...</Text>
+            </View>
+          ) : (
+            <View className="flex-row gap-2">
+              <Pressable
+                onPress={() => vm.scanReceipt('camera')}
+                accessibilityRole="button"
+                accessibilityLabel="Take a photo of the receipt with the camera"
+                className="min-h-[56px] flex-1 flex-row items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-400 bg-slate-100"
+              >
                 <Ionicons name="camera" size={18} color={colors.dark} />
-                <Text className="text-xs font-bold text-slate-700">
-                  {vm.receiptUri ? 'Scan again' : 'Scan receipt'}
-                </Text>
-              </>
-            )}
-          </Pressable>
+                <Text className="text-xs font-bold text-slate-700">Camera</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => vm.scanReceipt('library')}
+                accessibilityRole="button"
+                accessibilityLabel="Choose a receipt photo from the gallery"
+                className="min-h-[56px] flex-1 flex-row items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-400 bg-slate-100"
+              >
+                <Ionicons name="images" size={18} color={colors.dark} />
+                <Text className="text-xs font-bold text-slate-700">Gallery</Text>
+              </Pressable>
+            </View>
+          )}
 
           {vm.notice && (
             <View className="mt-2 flex-row items-start gap-2 rounded-2xl border-2 border-slate-900 bg-lime-100 p-3">

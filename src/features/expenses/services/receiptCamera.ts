@@ -6,41 +6,55 @@ export type PhotoResult =
   | { status: 'cancelled' }
   | { status: 'denied'; canAskAgain: boolean };
 
+export type PhotoSource = 'camera' | 'library';
+
+// Same options for both sources. quality 0.5 keeps the file small.
+const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
+  mediaTypes: ['images'],
+  quality: 0.5,
+  base64: true,
+};
+
 /**
- * Opens the camera so the user can photograph a receipt.
+ * Gets a receipt photo from the camera or from the photo gallery.
  * The photo is copied out of the temporary cache into a permanent
  * "receipts" folder, so it is still there after the app restarts.
  */
-export async function takeReceiptPhoto(): Promise<PhotoResult> {
-  // 1. Ask for camera permission.
-  const permission = await ImagePicker.requestCameraPermissionsAsync();
-  if (!permission.granted) {
-    return { status: 'denied', canAskAgain: permission.canAskAgain };
+export async function takeReceiptPhoto(source: PhotoSource = 'camera'): Promise<PhotoResult> {
+  let result: ImagePicker.ImagePickerResult;
+
+  if (source === 'camera') {
+    // The camera always needs permission.
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      return { status: 'denied', canAskAgain: permission.canAskAgain };
+    }
+    result = await ImagePicker.launchCameraAsync(PICKER_OPTIONS);
+  } else {
+    // No permission request here: on the iOS and Android versions Expo SDK 58 supports,
+    // the gallery opens in the system photo picker, which runs outside our app. The user
+    // chooses one photo there and only that photo is given to us, so no permission is needed.
+    result = await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS);
   }
 
-  // 2. Open the camera. quality 0.5 keeps the file small.
-  const result = await ImagePicker.launchCameraAsync({
-    mediaTypes: ['images'],
-    quality: 0.5,
-    base64: true,
-  });
-
-  // 3. Closing the camera without taking a photo is a normal choice, not an error.
+  // Closing the camera/gallery without choosing a photo is a normal choice, not an error.
   if (result.canceled || result.assets.length === 0) {
     return { status: 'cancelled' };
   }
 
-  const asset = result.assets[0];
+  return saveToReceipts(result.assets[0]);
+}
 
-  // 4. Copy the photo from the cache into <documents>/receipts/.
+/** Copies a picked photo from the cache into <documents>/receipts/ and returns its new uri. */
+async function saveToReceipts(asset: ImagePicker.ImagePickerAsset): Promise<PhotoResult> {
   const receiptsDir = new Directory(Paths.document, 'receipts');
   if (!receiptsDir.exists) {
     receiptsDir.create({ intermediates: true });
   }
 
-  const cachedPhoto = new File(asset.uri);
+  const pickedPhoto = new File(asset.uri);
   const savedPhoto = new File(receiptsDir, `receipt-${Date.now()}.jpg`);
-  cachedPhoto.copy(savedPhoto);
+  pickedPhoto.copy(savedPhoto);
 
   // base64 should come back from the picker, but read it from the file if it is missing.
   const base64 = asset.base64 ?? (await savedPhoto.base64());

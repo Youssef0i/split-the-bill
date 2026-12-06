@@ -25,7 +25,8 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Split the Bill uses the camera to take a photo of your receipt."
+          "cameraPermission": "Split the Bill uses the camera to take a photo of your receipt.",
+          "photosPermission": "Split the Bill uses your photos to read a receipt you already have."
         }
       ]
     ]
