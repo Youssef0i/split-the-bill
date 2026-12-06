@@ -4,6 +4,9 @@ import { useMemo, useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import { SplitType } from '@/models/types';
 import { splitEqually, validateCustomSplit } from '@/lib/splitCalculator';
+import { takeReceiptPhoto } from '../services/receiptCamera';
+import { readReceiptText, ReceiptReadError } from '../services/receiptReader';
+import { extractTotal } from '../lib/extractTotal';
 
 export { CATEGORIES } from '@/lib/categories';
 
@@ -29,6 +32,11 @@ export function useAddExpense(groupId: string, expenseId?: string) {
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Receipt scanning. receiptUri starts from the saved expense so edit mode shows the old photo.
+  const [receiptUri, setReceiptUri] = useState<string | undefined>(existing?.receiptUri);
+  const [scanning, setScanning] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null); // info message, not an error
+  const [cameraBlocked, setCameraBlocked] = useState(false); // denied with "don't ask again"
 
   const total = Number(amount) || 0;
 
@@ -48,10 +56,52 @@ export function useAddExpense(groupId: string, expenseId?: string) {
     return Object.fromEntries(selected.map((id) => [id, Number(customAmounts[id]) || 0]));
   }, [splitType, total, selected, customAmounts]);
 
+  /** Takes a photo of the receipt, reads its text with Gemini and fills in the amount. */
+  const scanReceipt = async () => {
+    setError(null);
+    setNotice(null);
+    setScanning(true);
+    try {
+      const photo = await takeReceiptPhoto();
+      if (photo.status === 'cancelled') return; // closing the camera is not an error
+      if (photo.status === 'denied') {
+        setCameraBlocked(!photo.canAskAgain);
+        setError('Camera permission is needed to scan a receipt.');
+        return;
+      }
+
+      // Keep the photo first, so it is attached even if reading the text fails.
+      setReceiptUri(photo.uri);
+      const text = await readReceiptText(photo.base64);
+      const found = extractTotal(text);
+
+      if (found === null) {
+        setNotice('No total found on the receipt. Please type the amount.');
+      } else {
+        setAmount(String(found));
+        setNotice(`EGP ${found} was read from the receipt. Check it before saving.`);
+      }
+    } catch (e) {
+      setError(
+        e instanceof ReceiptReadError ? e.message : 'Something went wrong while scanning. Try again.',
+      );
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const removeReceipt = () => setReceiptUri(undefined);
+
   /** Returns true when saved, false when validation failed. */
   const save = async () => {
-    if (!title.trim()) return setError('Enter a title'), false;
+    const cleanTitle = title.trim();
+    if (!cleanTitle) return setError('Enter a title'), false;
+    if (cleanTitle.length > 40) return setError('Title must be 40 characters or less'), false;
+    // Digits, optionally a dot and 1-2 decimals: "150" or "150.50". Rejects "abc", "1e5", "-5", "1.234".
+    if (!/^\d+(\.\d{1,2})?$/.test(amount.trim()))
+      return setError('Enter a valid amount, for example 150 or 150.50'), false;
     if (total <= 0) return setError('Amount must be greater than zero'), false;
+    if (total > 1_000_000) return setError('Amount is too large'), false;
     if (!paidBy) return setError('Choose who paid'), false;
     if (selected.length === 0) return setError('Choose at least one member'), false;
 
@@ -70,12 +120,13 @@ export function useAddExpense(groupId: string, expenseId?: string) {
     try {
       const fields = {
         groupId,
-        title: title.trim(),
+        title: cleanTitle,
         amount: total,
         paidBy,
         splitType,
         shares,
         category,
+        receiptUri,
       };
       if (existing) await updateExpense(existing.id, fields);
       else await addExpense(fields);
@@ -102,6 +153,10 @@ export function useAddExpense(groupId: string, expenseId?: string) {
     preview,
     error,
     saving,
+    receiptUri, removeReceipt,
+    scanning, scanReceipt,
+    notice,
+    cameraBlocked,
     save,
   };
 }
