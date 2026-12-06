@@ -1,6 +1,6 @@
 // VIEW: form to add an expense. All logic lives in useAddExpense (ViewModel).
 import React, { useEffect } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import type { RootStackScreenProps } from '@/navigation/types';
 import { CATEGORIES, useAddExpense } from '../hooks/useAddExpense';
 import { ErrorView } from '@/components/ui/StateViews';
@@ -51,6 +51,23 @@ export default function AddExpenseScreen({ route, navigation }: Props) {
           value={vm.title}
           onChangeText={vm.setTitle}
         />
+
+        <AppButton
+          label="Scan receipt"
+          variant="outline"
+          onPress={vm.scanReceipt}
+          loading={vm.scanning}
+          className="mt-3"
+        />
+        {vm.receiptUri && (
+          <View className="mt-3 flex-row items-center gap-3">
+            <Image source={{ uri: vm.receiptUri }} className="h-20 w-16 rounded-lg" />
+            <Pressable onPress={vm.removeReceipt} accessibilityRole="button">
+              <Text className="font-semibold text-danger">Remove</Text>
+            </Pressable>
+          </View>
+        )}
+
 
         <Text className={labelClass}>Paid by</Text>
         <View className="flex-row flex-wrap">
@@ -107,9 +124,8 @@ export default function AddExpenseScreen({ route, navigation }: Props) {
                   accessibilityState={{ checked: isOn }}
                 >
                   <View
-                    className={`h-6 w-6 items-center justify-center rounded-lg border-2 ${
-                      isOn ? 'border-primary bg-primary' : 'border-line bg-card'
-                    }`}
+                    className={`h-6 w-6 items-center justify-center rounded-lg border-2 ${isOn ? 'border-primary bg-primary' : 'border-line bg-card'
+                      }`}
                   >
                     {isOn && <Text className="text-xs font-bold text-white">✓</Text>}
                   </View>
@@ -142,6 +158,14 @@ export default function AddExpenseScreen({ route, navigation }: Props) {
           <View className="mt-2 rounded-2xl bg-danger/10 px-4 py-3">
             <Text className="text-sm font-semibold text-danger">{vm.error}</Text>
           </View>
+        )}
+        {vm.notice && (
+          <View className="mt-2 rounded-2xl bg-card px-4 py-3">
+            <Text className="text-sm text-ink">{vm.notice}</Text>
+          </View>
+        )}
+        {vm.cameraBlocked && (
+          <AppButton label="Open settings" variant="outline" onPress={() => Linking.openSettings()} className="mt-2" />
         )}
       </ScrollView>
 
