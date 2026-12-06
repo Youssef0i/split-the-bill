@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import { selectGroup } from '@/lib/selectGroup';
 import { calculateBalances } from '@/lib/splitCalculator';
-import { validatePayment } from '../validatePayment'; // NEW
+import { validatePayment } from '../validatePayment';
+import { vibrateError, vibrateSuccess } from '../haptics'; // NEW
 
 export const PAYMENT_METHODS = ['Cash', 'InstaPay', 'Vodafone Cash', 'Bank transfer'];
 
@@ -42,10 +43,11 @@ export function useSettleUp(
 
   /** Returns true when the payment was saved. */
   const save = async () => {
-    // NEW: the rules now live in validatePayment.ts (one place, unit tested).
+    // The rules live in validatePayment.ts (one place, unit tested).
     const check = validatePayment({ from, to, amount, owed, fromName: view.memberName(from) });
     if (!check.valid) {
       setError(check.error);
+      vibrateError(); // NEW: strong buzz on a validation error
       return false;
     }
 
@@ -55,9 +57,11 @@ export function useSettleUp(
       const payment = { groupId, from, to, amount: check.value, note };
       if (editing) await updateSettlement(editing.id, payment);
       else await addSettlement(payment);
+      vibrateSuccess(); // NEW: soft buzz when the payment is saved
       return true;
     } catch {
       setError('Could not save the payment. Try again.');
+      vibrateError(); // NEW
       return false;
     } finally {
       setSaving(false);

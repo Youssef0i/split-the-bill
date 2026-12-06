@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import { selectGroup } from '@/lib/selectGroup';
+import { vibrateError, vibrateSuccess } from '../haptics'; // NEW
 
 export function usePaymentHistory(groupId: string) {
   const { data, status, error, reload, deleteSettlement } = useAppContext();
@@ -27,9 +28,13 @@ export function usePaymentHistory(groupId: string) {
     }
     try {
       await deleteSettlement(paymentId);
-      setConfirmingId(null);
+      vibrateSuccess(); // NEW: soft buzz when the payment is deleted
     } catch {
       setDeleteError('Could not delete the payment. Try again.');
+      vibrateError(); // NEW
+    } finally {
+      // NEW: close the pop-up either way, so an error message is not hidden behind it.
+      setConfirmingId(null);
     }
   };
 
