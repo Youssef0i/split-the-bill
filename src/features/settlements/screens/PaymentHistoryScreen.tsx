@@ -1,6 +1,6 @@
-// VIEW: every payment recorded in a group, newest first.
+// VIEW: every payment recorded in a group, newest first. Each payment can be deleted (2 taps).
 import React from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, Pressable, Text, View } from 'react-native';
 import type { RootStackScreenProps } from '@/navigation/types';
 import { usePaymentHistory } from '../hooks/usePaymentHistory';
 import { EmptyState, ErrorView, Loader } from '@/components/ui/StateViews';
@@ -33,10 +33,15 @@ export default function PaymentHistoryScreen({ route }: Props) {
       keyExtractor={(p) => p.id}
       contentContainerClassName="px-5 pb-10 pt-2"
       ListHeaderComponent={
-        <Text className="mb-3 text-sm text-muted">
-          {vm.payments.length} {vm.payments.length === 1 ? 'payment' : 'payments'} ·{' '}
-          {formatMoney(vm.totalPaid)} settled
-        </Text>
+        <View className="mb-3">
+          <Text className="text-sm text-muted">
+            {vm.payments.length} {vm.payments.length === 1 ? 'payment' : 'payments'} ·{' '}
+            {formatMoney(vm.totalPaid)} settled
+          </Text>
+          {vm.deleteError ? (
+            <Text className="mt-2 text-sm font-semibold text-danger">{vm.deleteError}</Text>
+          ) : null}
+        </View>
       }
       renderItem={({ item }) => {
         const date = new Date(item.createdAt).toLocaleDateString('en-GB', {
@@ -44,19 +49,40 @@ export default function PaymentHistoryScreen({ route }: Props) {
           month: 'short',
           year: 'numeric',
         });
+        const confirming = vm.confirmingId === item.id;
         return (
-          <Card className="flex-row items-center gap-3">
-            <Avatar name={vm.memberName(item.from)} index={vm.memberIndex(item.from)} />
-            <View className="flex-1">
-              <Text className="text-[15px] font-bold text-ink">
-                {vm.memberName(item.from)} paid {vm.memberName(item.to)}
-              </Text>
-              <Text className="mt-0.5 text-xs text-muted">
-                {date}
-                {item.note ? ` · ${item.note}` : ''}
-              </Text>
+          <Card>
+            <View className="flex-row items-center gap-3">
+              <Avatar name={vm.memberName(item.from)} index={vm.memberIndex(item.from)} />
+              <View className="flex-1">
+                <Text className="text-[15px] font-bold text-ink">
+                  {vm.memberName(item.from)} paid {vm.memberName(item.to)}
+                </Text>
+                <Text className="mt-0.5 text-xs text-muted">
+                  {date}
+                  {item.note ? ` · ${item.note}` : ''}
+                </Text>
+              </View>
+              <Text className="text-base font-extrabold text-success">{formatMoney(item.amount)}</Text>
             </View>
-            <Text className="text-base font-extrabold text-success">{formatMoney(item.amount)}</Text>
+
+            {/* Delete: first tap asks, second tap deletes. */}
+            <View className="mt-3 flex-row justify-end gap-4">
+              {confirming ? (
+                <Pressable onPress={vm.cancelDelete} accessibilityRole="button">
+                  <Text className="text-sm font-semibold text-muted">Cancel</Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                onPress={() => vm.onDeletePress(item.id)}
+                accessibilityRole="button"
+                accessibilityLabel={confirming ? 'Tap again to delete payment' : 'Delete payment'}
+              >
+                <Text className={`text-sm font-bold ${confirming ? 'text-danger' : 'text-muted'}`}>
+                  {confirming ? 'Tap again to delete' : 'Delete'}
+                </Text>
+              </Pressable>
+            </View>
           </Card>
         );
       }}
