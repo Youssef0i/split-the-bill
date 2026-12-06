@@ -6,7 +6,7 @@ import { selectGroup } from '@/lib/selectGroup';
 import { suggestTransfers } from '@/lib/splitCalculator';
 import { getSettleSummary } from '../settleSummary';
 import { speak, stopSpeaking } from '../speakPayment';
-import { buildShareText, shareText } from '../shareSettlement'; // NEW
+import { buildShareText, shareText } from '../shareSettlement';
 
 export function useBalances(groupId: string) {
   const { data, status, error, reload } = useAppContext();
@@ -26,11 +26,23 @@ export function useBalances(groupId: string) {
   // True while the phone is reading the summary out loud.
   const [speaking, setSpeaking] = useState(false);
 
-  // NEW: error message if sharing fails.
+  // Error message if sharing fails.
   const [shareError, setShareError] = useState<string | null>(null);
 
   // Stop reading when the user leaves the screen.
   useEffect(() => () => stopSpeaking(), []);
+
+  // NEW: the AI summary was written for one set of payments. When the payments change
+  // (a payment is recorded, edited or deleted), the old summary has wrong numbers,
+  // so we clear it. Then it can't be read aloud or shared by mistake.
+  const transfersKey = view.transfers.map((t) => `${t.from}>${t.to}:${t.amount}`).join('|');
+  useEffect(() => {
+    stopSpeaking();
+    setSpeaking(false);
+    setSummary(null);
+    setSummaryError(null);
+    setShareError(null);
+  }, [transfersKey]);
 
   const requestSummary = async () => {
     if (!view.group) return;
@@ -60,7 +72,7 @@ export function useBalances(groupId: string) {
     speak(summary, () => setSpeaking(false));
   };
 
-  // NEW: share the AI summary if there is one, otherwise the plain list of payments.
+  // Share the AI summary if there is one, otherwise the plain list of payments.
   const onShare = async () => {
     if (!view.group) return;
     setShareError(null);
@@ -85,7 +97,7 @@ export function useBalances(groupId: string) {
     requestSummary,
     speaking,
     toggleSpeak,
-    shareError, // NEW
-    onShare, // NEW
+    shareError,
+    onShare,
   };
 }
