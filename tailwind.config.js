@@ -8,7 +8,7 @@ module.exports = {
       colors: {
         primary: { DEFAULT: '#7C3AED', dark: '#6D28D9', light: '#F3EEFF' },
         accent: '#EC4899',
-        background: '#F7F7FB',
+        background: '#F6F7FB',
         card: '#FFFFFF',
         ink: '#0F0F1A',
         muted: '#8A8AA0',
