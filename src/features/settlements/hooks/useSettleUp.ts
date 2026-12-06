@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import { selectGroup } from '@/lib/selectGroup';
 import { calculateBalances } from '@/lib/splitCalculator';
+import { validatePayment } from '../validatePayment'; // NEW
 
 export const PAYMENT_METHODS = ['Cash', 'InstaPay', 'Vodafone Cash', 'Bank transfer'];
 
@@ -41,19 +42,17 @@ export function useSettleUp(
 
   /** Returns true when the payment was saved. */
   const save = async () => {
-    const value = Number(amount);
-    if (!from || !to) return setError('Choose who paid and who received'), false;
-    if (from === to) return setError('Payer and receiver must be different'), false;
-    if (!value || value <= 0) return setError('Amount must be greater than zero'), false;
-    if (owed === 0) return setError(`${view.memberName(from)} doesn't owe anything`), false;
-    if (value > owed + 0.001) {
-      return setError(`Amount can't be more than the debt (EGP ${owed.toFixed(2)})`), false;
+    // NEW: the rules now live in validatePayment.ts (one place, unit tested).
+    const check = validatePayment({ from, to, amount, owed, fromName: view.memberName(from) });
+    if (!check.valid) {
+      setError(check.error);
+      return false;
     }
 
     setError(null);
     setSaving(true);
     try {
-      const payment = { groupId, from, to, amount: value, note };
+      const payment = { groupId, from, to, amount: check.value, note };
       if (editing) await updateSettlement(editing.id, payment);
       else await addSettlement(payment);
       return true;
