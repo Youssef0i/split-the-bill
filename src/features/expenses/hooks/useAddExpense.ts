@@ -10,6 +10,10 @@ import { extractTotal } from '../lib/extractTotal';
 
 export { CATEGORIES } from '@/lib/categories';
 
+// Digits, optionally a dot and 1-2 decimals: "150" or "150.50". Rejects "abc", "1e5", "-5", "1.234".
+// Used for the total and for every custom share.
+const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
+
 export function useAddExpense(groupId: string, expenseId?: string) {
   const { data, addExpense, updateExpense } = useAppContext();
   const group = data.groups.find((g) => g.id === groupId);
@@ -40,11 +44,30 @@ export function useAddExpense(groupId: string, expenseId?: string) {
 
   const total = Number(amount) || 0;
 
-  const toggleMember = (id: string) =>
-    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  // When the user edits any field, the old error no longer applies, so hide it.
+  // The receipt notice is left alone. The screen gets these wrapped setters; inside
+  // the hook (e.g. scanReceipt) the raw setters are still used.
+  const clearingError =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      setError(null);
+      set(value);
+    };
+  const editTitle = clearingError(setTitle);
+  const editAmount = clearingError(setAmount);
+  const editPaidBy = clearingError(setPaidBy);
+  const editCategory = clearingError(setCategory);
+  const editSplitType = clearingError(setSplitType);
 
-  const setCustomAmount = (id: string, value: string) =>
+  const toggleMember = (id: string) => {
+    setError(null);
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const setCustomAmount = (id: string, value: string) => {
+    setError(null);
     setCustomAmounts((prev) => ({ ...prev, [id]: value }));
+  };
 
   // Preview of each member's share, shown under the checkboxes.
   const preview = useMemo(() => {
@@ -101,8 +124,7 @@ export function useAddExpense(groupId: string, expenseId?: string) {
     const cleanTitle = title.trim();
     if (!cleanTitle) return setError('Enter a title'), false;
     if (cleanTitle.length > 40) return setError('Title must be 40 characters or less'), false;
-    // Digits, optionally a dot and 1-2 decimals: "150" or "150.50". Rejects "abc", "1e5", "-5", "1.234".
-    if (!/^\d+(\.\d{1,2})?$/.test(amount.trim()))
+    if (!AMOUNT_PATTERN.test(amount.trim()))
       return setError('Enter a valid amount, for example 150 or 150.50'), false;
     if (total <= 0) return setError('Amount must be greater than zero'), false;
     if (total > 1_000_000) return setError('Amount is too large'), false;
@@ -115,6 +137,19 @@ export function useAddExpense(groupId: string, expenseId?: string) {
         : selected.map((id) => ({ memberId: id, amount: Number(customAmounts[id]) || 0 }));
 
     if (splitType === 'custom') {
+      // Every ticked member needs a share above 0, written like the total (max 2 decimals).
+      for (const id of selected) {
+        const share = (customAmounts[id] ?? '').trim();
+        const name = members.find((m) => m.id === id)?.name ?? 'this member';
+        // Empty or 0 (also "0.00"): the user probably forgot this member.
+        if (share === '' || (AMOUNT_PATTERN.test(share) && Number(share) === 0)) {
+          return setError(`Enter a share for ${name}, or untick them`), false;
+        }
+        if (!AMOUNT_PATTERN.test(share)) {
+          return setError(`Enter a valid share for ${name} (positive, max 2 decimals)`), false;
+        }
+      }
+
       const check = validateCustomSplit(total, shares);
       if (!check.valid) return setError(check.error ?? 'Invalid split'), false;
     }
@@ -147,11 +182,11 @@ export function useAddExpense(groupId: string, expenseId?: string) {
     group,
     members,
     isEdit,
-    title, setTitle,
-    amount, setAmount,
-    paidBy, setPaidBy,
-    category, setCategory,
-    splitType, setSplitType,
+    title, setTitle: editTitle,
+    amount, setAmount: editAmount,
+    paidBy, setPaidBy: editPaidBy,
+    category, setCategory: editCategory,
+    splitType, setSplitType: editSplitType,
     selected, toggleMember,
     customAmounts, setCustomAmount,
     preview,
