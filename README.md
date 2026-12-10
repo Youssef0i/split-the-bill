@@ -13,9 +13,24 @@ npx expo start --clear
 Scan the QR code with **Expo Go** (phone and laptop on the same Wi-Fi).
 
 ```bash
-npm test          # 3 unit tests (split calculator)
+npm test          # unit tests (groups, expenses, payments, split calculator)
 npm run typecheck # TypeScript check
 ```
+
+### Google Gemini key (place names, receipts, AI summary)
+
+1. Create a free key in **Google AI Studio** (no bank card needed).
+2. Copy `.env.example` to `.env` in the project root.
+3. Put the key after `EXPO_PUBLIC_GEMINI_API_KEY=`.
+4. Restart with `npx expo start --clear`.
+
+`.env` is in `.gitignore`, so the key is never pushed to GitHub. Without a key the app still
+works, but it shows an error instead of the place name.
+
+### Location (Create Group)
+
+"Use my current location" asks for the location permission the first time. If it was refused,
+allow it in the phone Settings. Location must be turned on.
 
 ## Architecture decisions
 

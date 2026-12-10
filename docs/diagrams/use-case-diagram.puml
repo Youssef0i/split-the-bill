@@ -1,0 +1,51 @@
+@startuml
+left to right direction
+skinparam actorStyle stick
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam rectangle {
+  BorderColor black
+}
+skinparam ArrowColor black
+
+actor "User\n(group member)" as User
+actor "Google Cloud\nServices" as Google
+
+rectangle "Split the Bill" {
+  usecase "Manage Group" as UC1
+  usecase "Set Group Location" as UC1a
+  usecase "Manage Expense" as UC2
+  usecase "Split Expense" as UC2a
+  usecase "Attach Receipt Photo" as UC2b
+  usecase "View Balances" as UC3
+  usecase "Suggest Payments" as UC4
+  usecase "Summarize Payments\nwith AI" as UC4a
+  usecase "Share Settlement" as UC4b
+  usecase "Manage Payment" as UC5
+  usecase "Announce Payment\nby Voice" as UC5a
+  usecase "View Statistics\nand History" as UC6
+}
+
+User -- UC1
+User -- UC2
+User -- UC3
+User -- UC5
+User -- UC6
+
+UC1a .> UC1 : <<extend>>
+UC2 .> UC2a : <<include>>
+UC2b .> UC2 : <<extend>>
+UC3 .> UC4 : <<include>>
+UC4a .> UC3 : <<extend>>
+UC4b .> UC3 : <<extend>>
+UC5 .> UC5a : <<include>>
+
+UC1a -- Google
+UC2b -- Google
+UC4a -- Google
+@enduml
