@@ -19,7 +19,9 @@ export function NeoCard({
   onPress?: () => void;
 }) {
   const box = `rounded-3xl border-2 border-slate-900 bg-white p-4 ${className}`;
+  // Shadow in style (not className) to avoid a NativeWind crash.
   const style = small ? neoShadowSm : neoShadow;
+  // Tappable card -> Pressable. Otherwise a plain View.
   if (onPress) {
     return (
       <Pressable onPress={onPress} accessibilityRole="button" className={`${box} active:opacity-80`} style={style}>
@@ -34,6 +36,7 @@ export function NeoCard({
   );
 }
 
+// The 4 button colours.
 type Variant = 'lime' | 'dark' | 'white' | 'danger';
 
 const variantBox: Record<Variant, string> = {
@@ -67,6 +70,7 @@ export function NeoButton({
   small?: boolean;
   className?: string;
 }) {
+  // Small or big button.
   const size = small ? 'px-3.5 py-2 rounded-xl' : 'px-5 py-4 rounded-2xl';
   return (
     <Pressable
@@ -78,6 +82,7 @@ export function NeoButton({
       } ${className}`}
       style={variant === 'dark' ? undefined : neoShadowSm}
     >
+      {/* Loading -> spinner instead of the text. */}
       {loading ? (
         <ActivityIndicator color={variant === 'lime' || variant === 'white' ? '#0F172A' : '#fff'} />
       ) : (

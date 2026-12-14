@@ -12,9 +12,11 @@ import { formatMoney } from '@/theme/tokens';
 type Props = RootStackScreenProps<'Home'>;
 
 export default function HomeScreen({ navigation }: Props) {
+  // All data comes from the ViewModel.
   const { groups, summary, status, error, reload } = useGroups();
   const openCreate = () => navigation.navigate('CreateGroup');
 
+  // 3 states: loading, error, or the list.
   if (status === 'loading') return <Loader message="Loading your groups..." />;
   if (status === 'error') return <ErrorView message={error ?? ''} onRetry={reload} />;
 
@@ -80,6 +82,7 @@ export default function HomeScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
+      {/* List of group cards; "empty" shows when there are none. */}
       <FlatList
         data={groups}
         keyExtractor={(g) => g.id}
@@ -97,6 +100,7 @@ export default function HomeScreen({ navigation }: Props) {
                   {item.members.length} members • {item.expenseCount}{' '}
                   {item.expenseCount === 1 ? 'expense' : 'expenses'}
                 </Text>
+                {/* Place name, only if the group has one. */}
                 {item.location?.label && (
                   <Text className="mt-0.5 text-xs text-slate-400" numberOfLines={1}>
                     📍 {item.location.label}

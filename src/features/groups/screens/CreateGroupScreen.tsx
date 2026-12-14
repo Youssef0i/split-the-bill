@@ -13,17 +13,21 @@ const inputClass =
   'rounded-2xl border-2 border-slate-200 bg-slate-50 px-3.5 py-3 text-sm font-bold text-slate-900';
 
 export default function CreateGroupScreen({ navigation }: Props) {
+  // All logic comes from the ViewModel (useGroups).
   const {
     createGroup, saving, formError,
     location, locating, locationError, fetchMyLocation, retryPlaceName, clearLocation,
   } = useGroups();
+  // Form state: starts with 2 empty member fields.
   const [name, setName] = useState('');
   const [members, setMembers] = useState<string[]>(['', '']);
 
+  // Change one member name / remove one member.
   const updateMember = (i: number, value: string) =>
     setMembers((prev) => prev.map((m, idx) => (idx === i ? value : m)));
   const removeMember = (i: number) => setMembers((prev) => prev.filter((_, idx) => idx !== i));
 
+  // Saved -> go to Group Details. replace = Back does not return to this form.
   const onSave = async () => {
     const id = await createGroup(name, members);
     if (id) navigation.replace('GroupDetails', { groupId: id });
@@ -62,6 +66,7 @@ export default function CreateGroupScreen({ navigation }: Props) {
           </Pressable>
         </View>
 
+        {/* One row per member: letter, name field, bin (only if more than 2). */}
         {members.map((m, i) => (
           <View key={i} className="flex-row items-center gap-2">
             <View
@@ -96,6 +101,7 @@ export default function CreateGroupScreen({ navigation }: Props) {
       <NeoCard small className="gap-3">
         <Text className={labelClass}>Location (optional)</Text>
 
+        {/* Has a location -> green chip with ✕. No location -> GPS button. */}
         {location ? (
           <View className="flex-row items-center justify-between rounded-2xl border-2 border-slate-900 bg-lime-100 p-3">
             <Text className="flex-1 text-xs font-extrabold text-slate-900" numberOfLines={1}>
@@ -121,6 +127,7 @@ export default function CreateGroupScreen({ navigation }: Props) {
           </Pressable>
         )}
 
+        {/* Waiting for Gemini to return the place name. */}
         {location && !location.label && locating && !locationError && (
           <View className="flex-row items-center gap-2.5 rounded-2xl border border-violet-200 bg-violet-50 p-3">
             <ActivityIndicator size="small" color="#7C3AED" />
@@ -128,6 +135,7 @@ export default function CreateGroupScreen({ navigation }: Props) {
           </View>
         )}
 
+        {/* GPS or Gemini error. "Try again" if we have the numbers but no name. */}
         {locationError && (
           <ErrorBox message={locationError}>
             {location && !location.label && (
@@ -141,8 +149,10 @@ export default function CreateGroupScreen({ navigation }: Props) {
         )}
       </NeoCard>
 
+      {/* Validation message from validateGroup. */}
       {formError && <ErrorBox message={formError} />}
 
+      {/* Shows a spinner while saving. */}
       <NeoButton label="Create group" onPress={onSave} loading={saving} />
     </ScrollView>
   );

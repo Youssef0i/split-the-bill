@@ -7,7 +7,9 @@ import { getPlaceName } from '@/services/placeName';
 import type { GroupLocation } from '@/models/types';
 
 export function useGroups() {
+  // Shared data and actions from the Model (AppContext).
   const { data, status, error, reload, addGroup } = useAppContext();
+  // saving = loading on the button; formError = red box message.
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -16,6 +18,7 @@ export function useGroups() {
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
+  // Add the expense count and total to each group (Home cards).
   const groups = data.groups.map((g) => {
     const groupExpenses = data.expenses.filter((e) => e.groupId === g.id);
     return {
@@ -37,7 +40,9 @@ export function useGroups() {
     setLocationError(null);
     setLocating(true);
     try {
+      // Outer try: the GPS (location.ts).
       const coords = await getCurrentCoords();
+      // Keep the numbers now, even if Google fails later.
       setLocation(coords);
 
       // Google API: replace the numbers with a place name. If it fails,
@@ -51,6 +56,7 @@ export function useGroups() {
     } catch (e) {
       setLocationError(e instanceof Error ? e.message : 'Could not get your location.');
     } finally {
+      // finally: always runs, so the loading always stops.
       setLocating(false);
     }
   };
@@ -70,6 +76,7 @@ export function useGroups() {
     }
   };
 
+  // The ✕ button: remove the location.
   const clearLocation = () => {
     setLocation(undefined);
     setLocationError(null);
@@ -78,8 +85,10 @@ export function useGroups() {
   /** Validates the form, then saves. Returns the new group id or null. */
   const createGroup = async (name: string, memberNames: string[]) => {
     const members = memberNames.map((m) => m.trim()).filter(Boolean);
+    // 1. Check the form first.
     const problem = validateGroup(name, members);
     if (problem) {
+      // Show the message and do not save.
       setFormError(problem);
       return null;
     }
@@ -87,9 +96,11 @@ export function useGroups() {
     setFormError(null);
     setSaving(true);
     try {
+      // 2. Save the group (with its location) on the phone.
       const group = await addGroup(name, members, location);
       return group.id;
     } catch {
+      // Saving failed -> show a message.
       setFormError('Could not save the group. Try again.');
       return null;
     } finally {
@@ -97,6 +108,7 @@ export function useGroups() {
     }
   };
 
+  // What the screens can use.
   return {
     groups, summary, status, error, reload, createGroup, saving, formError,
     location, locating, locationError, fetchMyLocation, retryPlaceName, clearLocation,
