@@ -6,6 +6,7 @@ import { openInMaps } from '@/services/location';
 
 export function useGroupDetails(groupId: string) {
   const { data, status, error, reload, deleteGroup } = useAppContext();
+  // This group's data; recalculated only when the data changes.
   const view = useMemo(() => selectGroup(data, groupId), [data, groupId]);
 
   // Deleting needs two taps: the first asks "are you sure?", the second deletes.
@@ -17,6 +18,7 @@ export function useGroupDetails(groupId: string) {
   const [mapError, setMapError] = useState<string | null>(null);
   const openLocation = async () => {
     const location = view.group?.location;
+    // No location -> nothing to open.
     if (!location) return;
     setMapError(null);
     try {
@@ -28,12 +30,15 @@ export function useGroupDetails(groupId: string) {
 
   /** Returns true when the group was deleted. */
   const onDeletePress = async () => {
+    // 1st tap: only show "Delete this group?".
     if (!confirmingDelete) {
       setConfirmingDelete(true);
       return false;
     }
+    // 2nd tap (Yes, delete): delete for real.
     setDeleting(true);
     try {
+      // Also deletes its expenses and payments (AppContext).
       await deleteGroup(groupId);
       return true;
     } catch {
@@ -50,6 +55,7 @@ export function useGroupDetails(groupId: string) {
     error,
     reload,
     confirmingDelete,
+    // Cancel closes the box without deleting.
     cancelDelete: () => setConfirmingDelete(false),
     deleting,
     deleteError,

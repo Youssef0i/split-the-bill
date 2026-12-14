@@ -11,7 +11,7 @@ export interface Member {
 export interface GroupLocation {
   latitude: number;
   longitude: number;
-  label?: string; // readable place name, filled by Google Geocoding
+  label?: string; // readable place name, filled by Google Gemini
 }
 
 export interface Group {

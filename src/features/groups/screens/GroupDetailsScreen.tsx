@@ -14,9 +14,11 @@ type Props = RootStackScreenProps<'GroupDetails'>;
 const sectionClass = 'text-xs font-extrabold uppercase tracking-wider text-slate-500';
 
 export default function GroupDetailsScreen({ route, navigation }: Props) {
+  // Data and actions come from the ViewModel.
   const vm = useGroupDetails(route.params.groupId);
   const { group, expenses, balances, memberName, total, status, error, reload } = vm;
 
+  // Show the group name in the header.
   useEffect(() => {
     if (group) navigation.setOptions({ title: group.name });
   }, [group, navigation]);
@@ -31,6 +33,7 @@ export default function GroupDetailsScreen({ route, navigation }: Props) {
     if (deleted) navigation.goBack();
   };
 
+  // Total divided by the number of members.
   const perPerson = group.members.length ? total / group.members.length : 0;
   const goTo = (screen: 'Balances' | 'Statistics' | 'PaymentHistory') =>
     navigation.navigate(screen, { groupId: group.id });
@@ -71,6 +74,7 @@ export default function GroupDetailsScreen({ route, navigation }: Props) {
           </View>
         )}
       </View>
+      {/* Error if Maps could not open. */}
       {vm.mapError && <Text className="text-sm font-semibold text-rose-600">{vm.mapError}</Text>}
 
       {/* Quick links */}
@@ -96,6 +100,7 @@ export default function GroupDetailsScreen({ route, navigation }: Props) {
       <NeoCard small>
         <Text className={`${sectionClass} mb-2`}>Member balances</Text>
         {group.members.map((m, i) => {
+          // + gets money back (green), − owes (red), 0 = Settled.
           const b = balances[m.id] ?? 0;
           const badge =
             b > 0
@@ -139,6 +144,7 @@ export default function GroupDetailsScreen({ route, navigation }: Props) {
     </View>
   );
 
+  // Bottom: delete link, plus an error if deleting failed.
   const footer = (
     <View className="items-center pb-2 pt-6">
       {vm.deleteError && <Text className="mb-2 text-sm text-rose-600">{vm.deleteError}</Text>}
